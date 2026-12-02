@@ -1,5 +1,5 @@
-const CACHE = 'osrs-reignited-v1';
-const ASSETS = ['./', './index.html', './style.css?v=1', './script.js?v=1', './manifest.json?v=1'];
+const CACHE = 'osrs-reignited-v2';
+const ASSETS = ['./', './index.html', './style.css?v=2', './script.js?v=2', './manifest.json?v=2', './icon.jpg?v=2'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
