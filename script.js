@@ -354,11 +354,9 @@ function rollNewGoal(isReroll = false) {
     return true;
   });
 
-  // Geef voorkeur aan doelen die passen bij het huidige Warm-up level, tenzij pool te klein is
   const warmupPool = pool.filter(g => (g.warmup || 1) <= warmup);
   if (warmupPool.length >= 2) pool = warmupPool;
 
-  // Vermijd direct hetzelfde doel
   if (pool.length > 1 && STATE.currentGoal) {
     pool = pool.filter(g => g.id !== STATE.currentGoal.id);
   }
@@ -508,7 +506,6 @@ function renderAccountInfo() {
     <div class="muted" style="font-size:11px">Laatste sync: ${STATE.hiscores.updatedAt}</div>
   `;
 
-  // Zoek de 3 skills onder level 99 die het dichtst bij een level-up zitten of het laagst zijn (Tears of Guthix)
   const trainable = Object.entries(sk)
     .filter(([k, v]) => k !== 'Overall' && v.level < 99)
     .sort((a, b) => a[1].level - b[1].level);
@@ -625,7 +622,6 @@ document.getElementById('inpImportJson').onchange = async (e) => {
       renderHistory();
       showToast('OSRS Reignited backup hersteld!');
     } else if (data.quests && typeof data.quests === 'object') {
-      // WikiSync JSON ondersteuning: filter nog niet voltooide quests (status !== 2)
       const incomplete = Object.entries(data.quests)
         .filter(([, status]) => status !== 2)
         .slice(0, 25);
