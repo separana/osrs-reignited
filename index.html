@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>OSRS Reignited – Comeback &amp; Roll Companion</title>
   <meta name="theme-color" content="#090b10">
-  <link rel="manifest" href="manifest.json?v=2">
-  <link rel="icon" type="image/jpeg" href="icon.jpg?v=2">
-  <link rel="apple-touch-icon" href="icon.jpg?v=2">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="manifest" href="manifest.json?v=6">
+  <link rel="icon" type="image/jpeg" href="icon.jpg?v=6">
+  <link rel="apple-touch-icon" href="icon.jpg?v=6">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <!-- OSRS COLLECTION LOG STYLE POPUP -->
   <div id="clogBanner" class="clog-banner" style="display:none">
     <div class="clog-head">Collection Log</div>
     <div class="clog-body">
-      <span>Doel voltooid:</span>
+      <span>Mijlpaal voltooid:</span>
       <b id="clogTitle">Nieuwe mijlpaal!</b>
     </div>
   </div>
@@ -25,7 +25,7 @@
     <div class="wrap">
       <div class="top-bar">
         <div>
-          <div class="eyebrow">GIELINOR COMEBACK COMPANION</div>
+          <div class="eyebrow">GIELINOR COMEBACK COMPANION • <span id="appVer">v6</span></div>
           <h1>OSRS Reignited</h1>
         </div>
         <div class="header-pills">
@@ -33,7 +33,7 @@
             <span>🔥</span>
             <b id="streakCount">0</b>
           </div>
-          <button id="btnQuickSync" class="sync-pill" title="Synchroniseer RSN Hiscores">
+          <button id="btnQuickSync" class="sync-pill" title="Synchroniseer RSN Stats & Quests">
             <span id="rsnDisplay">Koppel RSN</span> 🔄
           </button>
         </div>
@@ -53,12 +53,23 @@
   </header>
 
   <main class="wrap main-content">
-    <!-- TAB 1: ROLL ARENA -->
+    <!-- ==========================================
+         TAB 1: ROLL ARENA
+         ========================================== -->
     <section id="tabRoll" class="tab-view active">
+      <!-- DAGELIJKSE QUICK-DAILIES BALK -->
+      <div class="dailies-strip">
+        <span class="dailies-label">☀️ Dailies:</span>
+        <button class="daily-pill" data-daily="birdhouse" id="dailyBirdhouse">🪺 Birdhouse</button>
+        <button class="daily-pill" data-daily="farming" id="dailyFarming">🌱 Contract</button>
+        <button class="daily-pill" data-daily="kingdom" id="dailyKingdom">👑 Kingdom/GE</button>
+      </div>
+
       <!-- TIJD & CATEGORIE FILTERS -->
       <div class="filter-group">
         <div class="pill-row" id="timeFilterRow">
-          <button class="chip active" data-time="all">🕒 Alle tijden</button>
+          <button class="chip active" data-time="all">🕒 Alles</button>
+          <button class="chip" data-time="micro">☕ 5–10 min</button>
           <button class="chip" data-time="short">⚡ 15–30 min</button>
           <button class="chip" data-time="medium">⏳ 1–2 uur</button>
           <button class="chip" data-time="long">🔥 Project</button>
@@ -69,6 +80,7 @@
           <button class="chip" data-cat="boss">⚔️ Bossing</button>
           <button class="chip" data-cat="skill">🌿 Skilling</button>
           <button class="chip" data-cat="clue">📜 Clues &amp; Log</button>
+          <button class="chip" data-cat="zerokc">🆕 0-KC Bosses</button>
         </div>
       </div>
 
@@ -76,7 +88,7 @@
       <article id="rollCard" class="roll-card cat-quest">
         <div class="roll-meta-top">
           <span class="meta-tag" id="cardCatBadge">🧭 Quest</span>
-          <span class="meta-tag" id="cardTimeBadge">⏳ 30–45 min</span>
+          <span class="meta-tag" id="cardTimeBadge">⚡ 15–30 min</span>
           <span class="meta-tag mobile-tag" id="cardPlatformBadge">📱 Mobile-proof</span>
         </div>
 
@@ -86,11 +98,11 @@
         </div>
 
         <h2 id="cardTitle" class="roll-title">Druk op Roll om te starten</h2>
-        <p id="cardDesc" class="roll-desc">Kies je beschikbare speeltijd en klik op de gouden knop voor een haalbaar doel op maat van jouw account.</p>
+        <p id="cardDesc" class="roll-desc">Kies je beschikbare speeltijd en klik op de gouden knop voor een haalbaar doel op maat van jouw gear en account.</p>
 
-        <!-- SNELLE SETUP CHECKLIST -->
+        <!-- SNELLE SETUP CHECKLIST & GEAR FLEX -->
         <div id="setupBox" class="setup-box" style="display:none">
-          <div class="setup-title">🎒 Snelle Bank-Checklist &amp; Mobile Tip</div>
+          <div class="setup-title">🎒 Snelle Bank-Checklist (Op maat van jouw gear)</div>
           <div class="setup-grid">
             <div><span>⚔️ Gear:</span> <b id="setupGear">—</b></div>
             <div><span>📖 Spellbook:</span> <b id="setupSpell">—</b></div>
@@ -99,9 +111,27 @@
           <div class="mobile-tip-box" id="setupMobileTip"></div>
         </div>
 
+        <!-- 20-MINUTEN SESSIE TIMER & EXTRA TOOLS -->
         <div class="card-links" id="cardLinks" style="display:none">
-          <a id="wikiLinkBtn" href="https://oldschool.runescape.wiki/" target="_blank" rel="noopener" class="btn-glass btn-sm">📖 Open OSRS Wiki</a>
-          <button id="btn5MinSnack" class="btn-glass btn-sm">🧹 5-min Routine</button>
+          <a id="wikiLinkBtn" href="https://oldschool.runescape.wiki/" target="_blank" rel="noopener" class="btn-glass btn-sm">📖 Wiki</a>
+          <button id="btnTimerToggle" class="btn-glass btn-sm">⏱️ <span id="timerText">20:00</span></button>
+          <button id="btnToggleCalc" class="btn-glass btn-sm">🧮 Drop-kans</button>
+        </div>
+
+        <!-- INGEBOUWDE DRY STREAK / DROP CALCULATOR -->
+        <div id="dropCalcBox" class="calc-box" style="display:none">
+          <div class="setup-title">🧮 Drop-kans &amp; Dry Streak Calculator</div>
+          <div class="row-2" style="margin-bottom:8px">
+            <div>
+              <label class="tiny-lbl">Droprate (1 op ...)</label>
+              <input id="calcDenominator" type="number" value="512" min="1">
+            </div>
+            <div>
+              <label class="tiny-lbl">Jouw Kill Count (KC)</label>
+              <input id="calcKc" type="number" value="150" min="0">
+            </div>
+          </div>
+          <div id="calcResult" class="calc-result">Vul een droprate en KC in.</div>
         </div>
       </article>
 
@@ -113,28 +143,77 @@
           <button id="btnReroll" class="btn-glass" disabled>↻ Reroll (<span id="rerollLeft">3</span>)</button>
         </div>
       </div>
+
+      <!-- SLAYER TASK & TURAEL/KONAR MOBILE CHECKER -->
+      <div class="panel-card" style="margin-top:16px">
+        <h3>⚔️ Mobile Slayer Task Keuzehulp</h3>
+        <p class="muted" style="margin-top:0">Typ je huidige Slayer task voor direct Mobile-advies en boss-alternatieven.</p>
+        <div class="input-row">
+          <input id="inpSlayerTask" type="text" placeholder="Bijv. Hellhounds, Kraken, Gargoyles, Greater Demons...">
+          <button id="btnCheckSlayer" class="btn-glass">Check</button>
+        </div>
+        <div id="slayerAdviceBox" class="account-summary" style="display:none"></div>
+      </div>
     </section>
 
-    <!-- TAB 2: ACCOUNT & LIVE HISCORES -->
+    <!-- ==========================================
+         TAB 2: VISUEEL ACCOUNT & PROGRESSIE DASHBOARD
+         ========================================== -->
     <section id="tabAccount" class="tab-view" style="display:none">
+      <!-- ACCOUNT SYNC & TOTAL PROGRESS -->
       <div class="panel-card">
-        <h3>🧙‍♂️ RuneScape Account Koppeling</h3>
-        <p class="muted">Vul je RSN in om je actuele skills, clues en boss KC op te halen en slimme suggesties te genereren.</p>
+        <h3>🧙‍♂️ Account &amp; Live Synchronisatie</h3>
         <div class="input-row">
-          <input id="inpRsn" type="text" placeholder="Jouw RSN (bv. Zezima)">
+          <input id="inpRsn" type="text" placeholder="Jouw RSN (bv. Separana)">
           <button id="btnFetchHiscores" class="btn-gold">🔄 Sync Nu</button>
         </div>
-        <div id="accountSummary" class="account-summary" style="display:none"></div>
+
+        <div id="visualProgressHeader" class="progress-overview" style="display:none">
+          <div class="prog-card">
+            <div class="prog-top">
+              <span>🏆 Total Level (Max Cape)</span>
+              <b id="progTotalText">0 / 2376</b>
+            </div>
+            <div class="prog-bar"><div id="progTotalFill" class="prog-fill gold-fill" style="width:0%"></div></div>
+          </div>
+          <div class="prog-card">
+            <div class="prog-top">
+              <span>🧭 Quest Point Cape Status</span>
+              <b id="progQuestText">Onbekend</b>
+            </div>
+            <div class="prog-bar"><div id="progQuestFill" class="prog-fill blue-fill" style="width:0%"></div></div>
+          </div>
+        </div>
       </div>
 
-      <div class="panel-card" id="smartSuggestionsPanel" style="display:none">
-        <h3>✨ Persoonlijke Kansen (Uit jouw Hiscores)</h3>
-        <div id="smartSuggestionsList" class="suggestion-list"></div>
+      <!-- KLASSIEK OSRS 3x8 SKILL GRID -->
+      <div class="panel-card" id="skillGridPanel" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <h3 style="margin:0">📊 OSRS Skill Overzicht</h3>
+          <span class="muted" style="font-size:11px">Tik op skill = rol doel</span>
+        </div>
+        <div id="osrsSkillGrid" class="osrs-skill-grid"></div>
+        <div id="nearestLevelUps" class="nearest-box"></div>
       </div>
 
+      <!-- GEAR-FLEX & LOADOUT PROFIEL -->
       <div class="panel-card">
-        <h3>📥 RuneLite WikiSync / Eigen Doel Toevoegen</h3>
-        <p class="muted">Importeer een JSON-export van WikiSync / Collection Log of voeg zelf een doel toe aan je rol-pool.</p>
+        <h3>🎒 Mijn Top-Gear &amp; POH Loadout</h3>
+        <p class="muted" style="margin-top:0">Vink aan wat je bezit; de Roll-kaart past gear- en boss-tips hier direct op aan.</p>
+        <div class="gear-grid-toggles" id="gearToggles">
+          <label class="gear-chip"><input type="checkbox" data-gear="tbow"> 🏹 Twisted Bow</label>
+          <label class="gear-chip"><input type="checkbox" data-gear="shadow"> 🪄 Tumeken's Shadow</label>
+          <label class="gear-chip"><input type="checkbox" data-gear="scythe"> 🪓 Scythe of Vitur</label>
+          <label class="gear-chip"><input type="checkbox" data-gear="fang"> 🗡️ Osmumten's Fang</label>
+          <label class="gear-chip"><input type="checkbox" data-gear="maxpoh"> 🏠 Maxed POH</label>
+          <label class="gear-chip"><input type="checkbox" data-gear="venator"> 🎯 Venator Bow</label>
+        </div>
+      </div>
+
+      <!-- WIKISYNC JSON IMPORT & EIGEN DOEL -->
+      <div class="panel-card">
+        <h3>📥 RuneLite WikiSync JSON &amp; Eigen Doelen</h3>
+        <p class="muted" style="margin-top:0">Importeer je <code>wikisync.json</code> (laadt levels, openstaande quests én diaries) of voeg zelf een taak toe.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
           <label class="btn-glass" style="cursor:pointer;flex:1;text-align:center">
             📂 Importeer JSON
@@ -143,8 +222,13 @@
           <button id="btnExportBackup" class="btn-glass" style="flex:1">💾 Exporteer Backup</button>
         </div>
 
+        <div id="importedQuestsBox" style="display:none;margin-bottom:12px">
+          <div class="setup-title">🧭 Openstaande Quests (<span id="openQuestCount">0</span>)</div>
+          <div id="smartSuggestionsList" class="suggestion-list"></div>
+        </div>
+
         <div class="custom-goal-form">
-          <input id="custTitle" type="text" placeholder="Eigen doel (bv. 5x Zulrah op Mobile)">
+          <input id="custTitle" type="text" placeholder="Eigen doel toevoegen (bv. 10x Royal Titans)">
           <div class="row-2">
             <select id="custCat">
               <option value="quest">🧭 Quest</option>
@@ -153,6 +237,7 @@
               <option value="clue">📜 Clues &amp; Log</option>
             </select>
             <select id="custTime">
+              <option value="micro">☕ 5–10 min</option>
               <option value="short">⚡ 15–30 min</option>
               <option value="medium">⏳ 1–2 uur</option>
               <option value="long">🔥 Project</option>
@@ -166,19 +251,32 @@
       </div>
     </section>
 
-    <!-- TAB 3: LOGBOEK & 3x3 BINGO -->
+    <!-- ==========================================
+         TAB 3: PET GALERIJ, 3x3 BINGO & LOGBOEK
+         ========================================== -->
     <section id="tabLog" class="tab-view" style="display:none">
+      <!-- PERSOONLIJKE PET & COLLECTION LOG PRIKBORD -->
+      <div class="panel-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <h3 style="margin:0">🐾 Pet &amp; Drop Prikbord</h3>
+          <span class="muted" style="font-size:11px">Tik = bezit / jaag doel</span>
+        </div>
+        <p class="muted" style="margin-top:0">Tik op een pet om hem als behaald (👑) te markeren of druk op <b>Jaag</b> om direct een sessie te starten.</p>
+        <div id="petGalleryGrid" class="pet-grid"></div>
+      </div>
+
+      <!-- 3x3 COMEBACK BINGO -->
       <div class="panel-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
           <h3 style="margin:0">🎯 3×3 Comeback Bingokaart</h3>
           <button id="btnNewBingo" class="btn-glass btn-sm">🔄 Nieuwe kaart</button>
         </div>
-        <p class="muted" style="margin-top:0">Tik een vakje aan zodra je het voltooid hebt. Elke volle rij geeft +3 bonuspunten!</p>
         <div id="bingoGrid" class="bingo-grid"></div>
       </div>
 
+      <!-- LOGBOEK GESCHIEDENIS -->
       <div class="panel-card">
-        <h3>📜 Voltooide Doelen (<span id="completedTotal">0</span>)</h3>
+        <h3>📜 Voltooide Doelen &amp; Loot (<span id="completedTotal">0</span>)</h3>
         <div id="historyList" class="history-list"></div>
       </div>
     </section>
@@ -195,16 +293,16 @@
       <small>Account</small>
     </button>
     <button class="nav-btn" data-tab="tabLog">
-      <span>📜</span>
-      <small>Log &amp; Bingo</small>
+      <span>🐾</span>
+      <small>Log &amp; Pets</small>
     </button>
   </nav>
 
   <div id="toast" class="toast"></div>
-  <script src="script.js?v=3" defer></script>
+  <script src="script.js?v=6" defer></script>
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=2').then(r => r.update());
+      navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
     }
   </script>
 </body>
