@@ -257,7 +257,7 @@ function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2600);
+  setTimeout(() => t.classList.remove('show'), 2800);
 }
 
 function triggerClogPopup(titleText) {
@@ -433,7 +433,7 @@ document.querySelectorAll('#catFilterRow .chip').forEach(btn => {
 });
 
 // ==========================================
-// LIVE OSRS HISCORES KOPPELING
+// LIVE OSRS HISCORES KOPPELING (TempleOSRS + Fallback Proxies)
 // ==========================================
 async function fetchOsrsHiscores(rsnInput) {
   const rsn = (rsnInput || STATE.rsn || '').trim();
@@ -444,37 +444,59 @@ async function fetchOsrsHiscores(rsnInput) {
   updateTopUI();
   showToast(`Hiscores ophalen voor ${rsn}...`);
 
-  const targetUrl = `https://secure.runescape.com/m=hiscore_oldschool/index_lite.ws?player=${encodeURIComponent(rsn)}`;
-  const proxies = [
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-    `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
-  ];
-
-  let csvText = '';
-  for (const p of proxies) {
-    try {
-      const res = await fetch(p);
-      if (res.ok) {
-        const txt = await res.text();
-        if (txt && txt.includes(',')) {
-          csvText = txt;
-          break;
-        }
-      }
-    } catch (e) {}
-  }
-
-  if (!csvText) {
-    return showToast('Kon Hiscores niet bereiken (controleer RSN of probeer straks opnieuw).');
-  }
-
-  const lines = csvText.trim().split('\n');
   const skills = {};
-  SKILL_NAMES.forEach((name, idx) => {
-    if (!lines[idx]) return;
-    const [rank, level, xp] = lines[idx].split(',').map(Number);
-    if (level > 0) skills[name] = { rank, level, xp };
-  });
+
+  // Poging 1: TempleOSRS Public API (ondersteunt direct CORS zonder proxy)
+  try {
+    const tRes = await fetch(`https://templeosrs.com/api/player_stats.php?player=${encodeURIComponent(rsn)}&bosses=1`);
+    if (tRes.ok) {
+      const tJson = await tRes.json();
+      const d = tJson?.data;
+      if (d && typeof d.Overall_level === 'number') {
+        SKILL_NAMES.forEach(name => {
+          const lvl = d[`${name}_level`];
+          const xp = d[name];
+          const rank = d[`${name}_rank`] || 0;
+          if (typeof lvl === 'number' && lvl > 0) {
+            skills[name] = { rank, level: lvl, xp: xp || 0 };
+          }
+        });
+      }
+    }
+  } catch (e) {}
+
+  // Poging 2: Officiële OSRS Hiscores via CORS-proxies als back-up
+  if (!skills.Overall) {
+    const targetUrl = `https://secure.runescape.com/m=hiscore_oldschool/index_lite.ws?player=${encodeURIComponent(rsn)}`;
+    const proxies = [
+      `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
+      `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+      `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`
+    ];
+
+    for (const p of proxies) {
+      try {
+        const res = await fetch(p);
+        if (res.ok) {
+          const txt = await res.text();
+          if (txt && txt.includes(',')) {
+            const lines = txt.trim().split('\n');
+            SKILL_NAMES.forEach((name, idx) => {
+              if (!lines[idx]) return;
+              const [rank, level, xp] = lines[idx].split(',').map(Number);
+              if (level > 0) skills[name] = { rank, level, xp };
+            });
+            if (skills.Overall) break;
+          }
+        }
+      } catch (e) {}
+    }
+  }
+
+  if (!skills.Overall) {
+    renderAccountInfo();
+    return showToast('Kon Hiscores niet bereiken. Check je internet of open eerst templeosrs.com voor ' + rsn);
+  }
 
   STATE.hiscores = {
     updatedAt: new Date().toLocaleString('nl-BE'),
@@ -490,63 +512,94 @@ function renderAccountInfo() {
   const suggPanel = document.getElementById('smartSuggestionsPanel');
   const suggList = document.getElementById('smartSuggestionsList');
 
-  if (!STATE.hiscores || !STATE.hiscores.skills) {
+  const importedQuests = (STATE.customGoals || []).filter(g => g.cat === 'quest');
+  const hasHiscores = Boolean(STATE.hiscores && STATE.hiscores.skills && STATE.hiscores.skills.Overall);
+
+  if (!hasHiscores && importedQuests.length === 0) {
     box.style.display = 'none';
     suggPanel.style.display = 'none';
     return;
   }
 
-  const sk = STATE.hiscores.skills;
-  const totalLvl = sk.Overall?.level || '?';
-  const totalXp = sk.Overall?.xp ? Math.round(sk.Overall.xp / 1000000) + 'M XP' : '';
-
   box.style.display = 'grid';
-  box.innerHTML = `
-    <div>👤 <b>${STATE.rsn}</b> • Total Level: <b>${totalLvl}</b> (${totalXp})</div>
-    <div class="muted" style="font-size:11px">Laatste sync: ${STATE.hiscores.updatedAt}</div>
-  `;
+  let summaryHtml = '';
 
-  const trainable = Object.entries(sk)
-    .filter(([k, v]) => k !== 'Overall' && v.level < 99)
-    .sort((a, b) => a[1].level - b[1].level);
+  if (hasHiscores) {
+    const sk = STATE.hiscores.skills;
+    const totalLvl = sk.Overall?.level || '?';
+    const totalXp = sk.Overall?.xp ? Math.round(sk.Overall.xp / 1000000) + 'M XP' : '';
+    const skillChips = Object.entries(sk)
+      .filter(([k]) => k !== 'Overall')
+      .map(([k, v]) => `${k}: <b>${v.level}</b>`)
+      .join(' • ');
 
-  const lowest = trainable[0];
+    summaryHtml += `
+      <div>👤 <b>${STATE.rsn}</b> • Total Level: <b>${totalLvl}</b> (${totalXp})</div>
+      <div class="muted" style="font-size:11px;line-height:1.5;margin-top:4px">${skillChips}</div>
+      <div class="muted" style="font-size:11px">Laatste sync: ${STATE.hiscores.updatedAt}</div>
+    `;
+  } else if (STATE.rsn) {
+    summaryHtml += `<div>👤 <b>${STATE.rsn}</b> • Nog geen live levels geladen</div>`;
+  }
+
+  if (importedQuests.length > 0) {
+    summaryHtml += `
+      <div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.15)">
+        🧭 <b>${importedQuests.length} geïmporteerde quests</b> actief in je rol-pool
+      </div>
+    `;
+  }
+
+  box.innerHTML = summaryHtml;
+
   const suggestions = [];
 
-  if (lowest) {
-    suggestions.push({
-      id: 'dyn_tog',
-      cat: 'clue',
-      time: 'short',
-      mobileOk: true,
-      warmup: 1,
-      title: `Tears of Guthix voor ${lowest[0]} (Lv. ${lowest[1].level})`,
-      desc: `${lowest[0]} is momenteel je laagste skill (${lowest[1].level}). Pak gratis XP mee!`,
-      icon: 'https://oldschool.runescape.wiki/images/Tears_of_Guthix_icon.png',
-      gear: 'Vrije inventory + Games Necklace',
-      spellbook: 'Standard',
-      teleport: 'Games Necklace → Tears of Guthix',
-      mobileTip: 'Wacht op groene aders die net verschenen zijn voor maximale tranen.',
-      wiki: 'https://oldschool.runescape.wiki/w/Tears_of_Guthix'
+  if (hasHiscores) {
+    const sk = STATE.hiscores.skills;
+    const trainable = Object.entries(sk)
+      .filter(([k, v]) => k !== 'Overall' && v.level < 99)
+      .sort((a, b) => a[1].level - b[1].level);
+
+    const lowest = trainable[0];
+    if (lowest) {
+      suggestions.push({
+        id: 'dyn_tog',
+        cat: 'clue',
+        time: 'short',
+        mobileOk: true,
+        warmup: 1,
+        title: `Tears of Guthix voor ${lowest[0]} (Lv. ${lowest[1].level})`,
+        desc: `${lowest[0]} is momenteel je laagste skill (${lowest[1].level}). Pak gratis XP mee!`,
+        icon: 'https://oldschool.runescape.wiki/images/Tears_of_Guthix_icon.png',
+        gear: 'Vrije inventory + Games Necklace',
+        spellbook: 'Standard',
+        teleport: 'Games Necklace → Tears of Guthix',
+        mobileTip: 'Wacht op groene aders die net verschenen zijn voor maximale tranen.',
+        wiki: 'https://oldschool.runescape.wiki/w/Tears_of_Guthix'
+      });
+    }
+
+    trainable.slice(1, 4).forEach(([skillName, data]) => {
+      suggestions.push({
+        id: `dyn_${skillName.toLowerCase()}`,
+        cat: 'skill',
+        time: 'short',
+        mobileOk: true,
+        warmup: 1,
+        title: `Level-up sessie: ${skillName} (${data.level} → ${data.level + 1})`,
+        desc: `Train ${skillName} één level omhoog voor een snelle, tastbare mijlpaal.`,
+        icon: `https://oldschool.runescape.wiki/images/${skillName}_icon.png`,
+        gear: `${skillName} skilling outfit`,
+        spellbook: 'Standard',
+        teleport: 'POH / Dichtstbijzijnde guild',
+        mobileTip: 'Zet XP-drops aan in je Mobile HUD om je tempo te zien.',
+        wiki: `https://oldschool.runescape.wiki/w/${skillName}_training`
+      });
     });
   }
 
-  trainable.slice(1, 4).forEach(([skillName, data]) => {
-    suggestions.push({
-      id: `dyn_${skillName.toLowerCase()}`,
-      cat: 'skill',
-      time: 'short',
-      mobileOk: true,
-      warmup: 1,
-      title: `Level-up sessie: ${skillName} (${data.level} → ${data.level + 1})`,
-      desc: `Train ${skillName} één level omhoog voor een snelle, tastbare mijlpaal.`,
-      icon: `https://oldschool.runescape.wiki/images/${skillName}_icon.png`,
-      gear: `${skillName} skilling outfit`,
-      spellbook: 'Standard',
-      teleport: 'POH / Dichtstbijzijnde guild',
-      mobileTip: 'Zet XP-drops aan in je Mobile HUD om je tempo te zien.',
-      wiki: `https://oldschool.runescape.wiki/w/${skillName}_training`
-    });
+  importedQuests.slice(0, 5).forEach(q => {
+    suggestions.push(q);
   });
 
   if (suggestions.length) {
@@ -561,6 +614,8 @@ function renderAccountInfo() {
       </div>
     `).join('');
     window._dynamicSuggestions = suggestions;
+  } else {
+    suggPanel.style.display = 'none';
   }
 }
 
@@ -605,6 +660,7 @@ document.getElementById('btnAddCustomGoal').onclick = () => {
   });
   document.getElementById('custTitle').value = '';
   saveState();
+  renderAccountInfo();
   showToast('Toegevoegd aan je rol-pool!');
 };
 
@@ -612,7 +668,8 @@ document.getElementById('inpImportJson').onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
   try {
-    const data = JSON.parse(await file.text());
+    const rawText = (await file.text()).replace(/^\uFEFF/, '').trim();
+    const data = JSON.parse(rawText);
     if (Array.isArray(data.customGoals)) {
       STATE = { ...STATE, ...data };
       saveState();
@@ -623,27 +680,33 @@ document.getElementById('inpImportJson').onchange = async (e) => {
       showToast('OSRS Reignited backup hersteld!');
     } else if (data.quests && typeof data.quests === 'object') {
       const incomplete = Object.entries(data.quests)
-        .filter(([, status]) => status !== 2)
-        .slice(0, 25);
+        .filter(([, status]) => status !== 2 && status !== 'FINISHED');
+
+      let added = 0;
       incomplete.forEach(([qName], i) => {
-        STATE.customGoals.push({
-          id: 'ws_' + Date.now() + '_' + i,
-          cat: 'quest',
-          time: 'medium',
-          mobileOk: true,
-          warmup: 1,
-          title: `Quest Cape Herstel: ${qName}`,
-          desc: 'Openstaande quest uit je RuneLite WikiSync-export.',
-          icon: 'https://oldschool.runescape.wiki/images/Quest_point_cape_detail.png',
-          gear: 'Quest setup + Stamina potions',
-          spellbook: 'Standard',
-          teleport: 'POH Portal Nexus',
-          mobileTip: 'Gebruik de OSRS Mobile Quest Helper op je minimap.',
-          wiki: `https://oldschool.runescape.wiki/w/${encodeURIComponent(qName.replace(/ /g, '_'))}`
-        });
+        const cleanTitle = `Quest Cape Herstel: ${qName}`;
+        if (!STATE.customGoals.some(g => g.title === cleanTitle)) {
+          STATE.customGoals.push({
+            id: 'ws_' + Date.now() + '_' + i,
+            cat: 'quest',
+            time: 'medium',
+            mobileOk: true,
+            warmup: 1,
+            title: cleanTitle,
+            desc: 'Openstaande quest uit je RuneLite WikiSync-export.',
+            icon: 'https://oldschool.runescape.wiki/images/Quest_point_cape_detail.png',
+            gear: 'Quest setup + Stamina potions',
+            spellbook: 'Standard',
+            teleport: 'POH Portal Nexus',
+            mobileTip: 'Gebruik de OSRS Mobile Quest Helper op je minimap.',
+            wiki: `https://oldschool.runescape.wiki/w/${encodeURIComponent(qName.replace(/ /g, '_'))}`
+          });
+          added++;
+        }
       });
       saveState();
-      showToast(`${incomplete.length} openstaande quests geïmporteerd uit WikiSync!`);
+      renderAccountInfo();
+      showToast(`${added} openstaande quests geïmporteerd uit WikiSync!`);
     } else {
       showToast('Bestand herkend, maar geen standaard WikiSync of backup formaat.');
     }
