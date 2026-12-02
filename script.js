@@ -311,19 +311,18 @@ const SLAYER_GUIDE = {
   'smoke devils': { mode: '✅ Top Mobile Boss', tip: 'Thermonuclear Smoke Devil met Tumeken\'s Shadow of PoH-methode.' }
 };
 
-// Klassieke OSRS 3x8 Skill Volgorde
-const OSRS_GRID_ORDER = [
-  'Attack', 'Hitpoints', 'Mining',
-  'Strength', 'Agility', 'Smithing',
-  'Defence', 'Herblore', 'Fishing',
-  'Ranged', 'Thieving', 'Cooking',
-  'Prayer', 'Crafting', 'Firemaking',
-  'Magic', 'Fletching', 'Woodcutting',
-  'Runecraft', 'Slayer', 'Farming',
-  'Construction', 'Hunter', 'Sailing'
+// Klassieke OSRS 3x8 Skill Volgorde + Categoriekleur
+const OSRS_SKILLS_META = [
+  { name: 'Attack', color: '#f87171' }, { name: 'Hitpoints', color: '#f87171' }, { name: 'Mining', color: '#34d399' },
+  { name: 'Strength', color: '#f87171' }, { name: 'Agility', color: '#c084fc' }, { name: 'Smithing', color: '#38bdf8' },
+  { name: 'Defence', color: '#f87171' }, { name: 'Herblore', color: '#38bdf8' }, { name: 'Fishing', color: '#34d399' },
+  { name: 'Ranged', color: '#f87171' }, { name: 'Thieving', color: '#c084fc' }, { name: 'Cooking', color: '#38bdf8' },
+  { name: 'Prayer', color: '#f87171' }, { name: 'Crafting', color: '#38bdf8' }, { name: 'Firemaking', color: '#38bdf8' },
+  { name: 'Magic', color: '#f87171' }, { name: 'Fletching', color: '#38bdf8' }, { name: 'Woodcutting', color: '#34d399' },
+  { name: 'Runecraft', color: '#38bdf8' }, { name: 'Slayer', color: '#c084fc' }, { name: 'Farming', color: '#34d399' },
+  { name: 'Construction', color: '#38bdf8' }, { name: 'Hunter', color: '#34d399' }, { name: 'Sailing', color: '#38bdf8' }
 ];
 
-const SKILL_NAMES = ['Overall', ...OSRS_GRID_ORDER];
 const STORAGE_KEY = 'osrs-reignited-state-v1';
 
 let STATE = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
@@ -341,13 +340,13 @@ let STATE = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
   dailies: { date: '', birdhouse: false, farming: false, kingdom: false }
 };
 
-// Migratie defaults
 STATE.gear = STATE.gear || { tbow: true, shadow: true, scythe: true, fang: true, maxpoh: true, venator: false };
 STATE.ownedPets = STATE.ownedPets || [];
 STATE.dailies = STATE.dailies || { date: '', birdhouse: false, farming: false, kingdom: false };
 
 let FILTER_TIME = 'all';
 let FILTER_CAT = 'all';
+let SKILL_GRID_FILTER = 'all';
 let TIMER_SEC = 20 * 60;
 let TIMER_INTERVAL = null;
 
@@ -387,7 +386,6 @@ function getWarmupLevel() {
   return Math.min(3, Math.floor((STATE.streak || 0) / 3) + 1);
 }
 
-// Dagelijkse reset om 01:00
 function checkDailiesReset() {
   const today = new Date().toISOString().slice(0, 10);
   if (STATE.dailies.date !== today) {
@@ -415,6 +413,7 @@ function updateTopUI() {
   document.getElementById('warmupLvl').textContent = getWarmupLevel();
   document.getElementById('rerollLeft').textContent = STATE.rerolls ?? 3;
   document.getElementById('rsnDisplay').textContent = STATE.rsn || 'Koppel RSN';
+  document.getElementById('heroRsnTitle').textContent = STATE.rsn || 'Jouw OSRS Account';
   document.getElementById('inpRsn').value = STATE.rsn || '';
   document.getElementById('completedTotal').textContent = (STATE.history || []).length;
 
@@ -559,7 +558,6 @@ document.getElementById('btnComplete').onclick = () => {
   document.getElementById('btnReroll').disabled = true;
 };
 
-// 20-Minuten Sessie Timer & Drop Calculator
 document.getElementById('btnTimerToggle').onclick = () => {
   if (TIMER_INTERVAL) {
     clearInterval(TIMER_INTERVAL);
@@ -605,7 +603,6 @@ document.getElementById('btnToggleCalc').onclick = () => {
 document.getElementById('calcDenominator').oninput = updateDropCalc;
 document.getElementById('calcKc').oninput = updateDropCalc;
 
-// Slayer Task Checker
 document.getElementById('btnCheckSlayer').onclick = () => {
   const q = document.getElementById('inpSlayerTask').value.trim().toLowerCase();
   const box = document.getElementById('slayerAdviceBox');
@@ -619,7 +616,6 @@ document.getElementById('btnCheckSlayer').onclick = () => {
   }
 };
 
-// Filters & Platform
 document.querySelectorAll('#platformSwitch .seg-btn').forEach(btn => {
   btn.onclick = () => {
     STATE.platform = btn.dataset.platform;
@@ -640,6 +636,14 @@ document.querySelectorAll('#catFilterRow .chip').forEach(btn => {
   btn.onclick = () => {
     FILTER_CAT = btn.dataset.cat;
     document.querySelectorAll('#catFilterRow .chip').forEach(b => b.classList.toggle('active', b === btn));
+  };
+});
+
+document.querySelectorAll('#skillGridFilter .mf-btn').forEach(btn => {
+  btn.onclick = () => {
+    SKILL_GRID_FILTER = btn.dataset.sfilter;
+    document.querySelectorAll('#skillGridFilter .mf-btn').forEach(b => b.classList.toggle('active', b === btn));
+    renderAccountDashboard();
   };
 });
 
@@ -720,6 +724,14 @@ async function fetchOsrsHiscores(rsnInput) {
   showToast(`Account & Skill-Grid bijgewerkt voor ${rsn}!`);
 }
 
+function setSvgRing(circleId, pct) {
+  const c = document.getElementById(circleId);
+  if (!c) return;
+  const circumference = 2 * Math.PI * 35; // ~220
+  const offset = circumference - (Math.min(100, Math.max(0, pct)) / 100) * circumference;
+  c.style.strokeDashoffset = offset;
+}
+
 function renderAccountDashboard() {
   const progHeader = document.getElementById('visualProgressHeader');
   const gridPanel = document.getElementById('skillGridPanel');
@@ -727,54 +739,91 @@ function renderAccountDashboard() {
   const nearestEl = document.getElementById('nearestLevelUps');
   const questsBox = document.getElementById('importedQuestsBox');
   const suggList = document.getElementById('smartSuggestionsList');
+  const baseBadge = document.getElementById('baseLevelBadge');
 
   const importedQuests = (STATE.customGoals || []).filter(g => g.cat === 'quest');
   const hasHiscores = Boolean(STATE.hiscores && STATE.hiscores.skills && STATE.hiscores.skills.Overall);
 
   if (hasHiscores || importedQuests.length > 0) {
     progHeader.style.display = 'grid';
-    const totalLvl = hasHiscores ? (STATE.hiscores.skills.Overall.level || 0) : 0;
-    const maxTotal = 2376; // 24 skills * 99
-    const pctTotal = Math.min(100, Math.round((totalLvl / maxTotal) * 100));
-    document.getElementById('progTotalText').textContent = hasHiscores ? `${totalLvl} / ${maxTotal} (${pctTotal}%)` : 'Importeer JSON / Sync';
-    document.getElementById('progTotalFill').style.width = `${pctTotal}%`;
 
+    // Total Level Ring
+    const totalLvl = hasHiscores ? (STATE.hiscores.skills.Overall.level || 0) : 0;
+    const maxTotal = 2376;
+    const pctTotal = Math.min(100, Math.round((totalLvl / maxTotal) * 100));
+    document.getElementById('ringTotalPct').textContent = `${pctTotal}%`;
+    document.getElementById('progTotalText').textContent = hasHiscores ? `${totalLvl} / ${maxTotal}` : '—';
+    setSvgRing('ringTotalCircle', pctTotal);
+
+    const sk = hasHiscores ? STATE.hiscores.skills : {};
+    const maxed99Count = OSRS_SKILLS_META.filter(s => (sk[s.name]?.level || 1) >= 99).length;
+    document.getElementById('maxedCountText').textContent = `${maxed99Count} / 24 skills op 99`;
+
+    // Base Level Badge
+    if (hasHiscores) {
+      const minLvl = Math.min(...OSRS_SKILLS_META.map(s => sk[s.name]?.level || 1));
+      baseBadge.style.display = 'inline-block';
+      baseBadge.textContent = `Base ${minLvl}`;
+    } else {
+      baseBadge.style.display = 'none';
+    }
+
+    // Quest Cape Ring
     const openQ = importedQuests.length;
     const totalQuestsEst = 175;
     const doneQ = Math.max(0, totalQuestsEst - openQ);
     const pctQ = openQ === 0 && !hasHiscores ? 0 : Math.min(100, Math.round((doneQ / totalQuestsEst) * 100));
-    document.getElementById('progQuestText').textContent = openQ > 0 ? `Nog ${openQ} quests te gaan` : 'Klaar voor Quest Cape!';
-    document.getElementById('progQuestFill').style.width = `${pctQ}%`;
+    document.getElementById('ringQuestPct').textContent = `${pctQ}%`;
+    document.getElementById('progQuestText').textContent = openQ > 0 ? `Nog ${openQ} open` : 'Quest Cape klaar!';
+    document.getElementById('questSubText').textContent = openQ > 0 ? `${doneQ} / ~${totalQuestsEst} voltooid` : 'Alle quests afgerond';
+    setSvgRing('ringQuestCircle', pctQ);
   } else {
     progHeader.style.display = 'none';
+    baseBadge.style.display = 'none';
   }
 
   if (hasHiscores) {
     gridPanel.style.display = 'block';
     const sk = STATE.hiscores.skills;
-    gridEl.innerHTML = OSRS_GRID_ORDER.map(name => {
-      const lvl = sk[name]?.level || 1;
+
+    const visibleSkills = OSRS_SKILLS_META.filter(s => {
+      const lvl = sk[s.name]?.level || 1;
+      if (SKILL_GRID_FILTER === 'train') return lvl < 99;
+      if (SKILL_GRID_FILTER === 'max') return lvl >= 99;
+      return true;
+    });
+
+    gridEl.innerHTML = visibleSkills.map(s => {
+      const lvl = sk[s.name]?.level || 1;
       const isMax = lvl >= 99;
       const pct = Math.min(100, Math.round((lvl / 99) * 100));
+      const barColor = isMax ? '#fde047' : s.color;
       return `
-        <div class="skill-tile ${isMax ? 'maxed' : ''}" onclick="rollSkillGoal('${name}', ${lvl})">
-          <div class="skill-tile-top">
-            <img src="https://oldschool.runescape.wiki/images/${name}_icon.png" alt="${name}">
-            <span class="skill-tile-lvl">${lvl}</span>
+        <div class="skill-tile ${isMax ? 'maxed' : ''}" onclick="rollSkillGoal('${s.name}', ${lvl})">
+          <div class="skill-icon-box">
+            <img src="https://oldschool.runescape.wiki/images/${s.name}_icon.png" alt="${s.name}">
           </div>
-          <div class="skill-tile-name">${name}</div>
-          <div class="skill-mini-bar"><div class="skill-mini-fill" style="width:${pct}%"></div></div>
+          <div class="skill-info">
+            <div class="skill-lvl-row">
+              <span class="skill-lvl-num">${lvl}</span>
+              ${!isMax ? '<span class="skill-lvl-cap">/99</span>' : ''}
+            </div>
+            <div class="skill-name-lbl">${s.name}</div>
+          </div>
+          <div class="skill-bottom-track">
+            <div class="skill-bottom-fill" style="width:${pct}%;background:${barColor}"></div>
+          </div>
         </div>
       `;
     }).join('');
 
-    const under99 = OSRS_GRID_ORDER
-      .map(name => ({ name, lvl: sk[name]?.level || 1 }))
+    const under99 = OSRS_SKILLS_META
+      .map(s => ({ name: s.name, lvl: sk[s.name]?.level || 1 }))
       .filter(s => s.lvl < 99)
       .sort((a, b) => b.lvl - a.lvl);
 
     const lowest = [...under99].sort((a, b) => a.lvl - b.lvl)[0];
-    const topClosest = under99.slice(0, 3).map(s => `<b>${s.name}</b> (${s.lvl}/99)`).join(', ');
+    const topClosest = under99.slice(0, 3).map(s => `<b>${s.name}</b> (${s.lvl}/99)`).join(' • ');
     nearestEl.innerHTML = `
       🎯 <b>Dichtst bij 99:</b> ${topClosest || 'Alles 99!'}<br>
       💧 <b>Tears of Guthix target:</b> ${lowest ? `<b>${lowest.name}</b> (Lv. ${lowest.lvl})` : 'Geen'}
@@ -809,7 +858,7 @@ window.rollSkillGoal = function(skillName, lvl) {
     mobileOk: true,
     warmup: 1,
     title: lvl >= 99 ? `Post-99 Pet/XP sessie: ${skillName}` : `Level-up sessie: ${skillName} (${lvl} → ${lvl + 1})`,
-    desc: `Focus 20–30 minuten op ${skillName} voor directe progressie op je 3×8 Skill-Grid.`,
+    desc: `Focus 20–30 minuten op ${skillName} voor directe progressie op je Skill-Grid.`,
     icon: `https://oldschool.runescape.wiki/images/${skillName}_icon.png`,
     gear: `${skillName} skilling outfit`,
     spellbook: 'Standard',
@@ -845,7 +894,6 @@ document.getElementById('btnQuickSync').onclick = () => {
   fetchOsrsHiscores(STATE.rsn);
 };
 
-// Eigen doel & WikiSync JSON Import/Export
 document.getElementById('btnAddCustomGoal').onclick = () => {
   const title = document.getElementById('custTitle').value.trim();
   if (!title) return showToast('Geef een titel op voor je doel');
@@ -902,7 +950,6 @@ document.getElementById('inpImportJson').onchange = async (e) => {
         }
       }
 
-      // Verwijder oude WikiSync quests en vervang door actuele openstaande lijst
       STATE.customGoals = (STATE.customGoals || []).filter(g => !String(g.id).startsWith('ws_'));
 
       const incomplete = Object.entries(data.quests)
@@ -930,7 +977,7 @@ document.getElementById('inpImportJson').onchange = async (e) => {
       });
       saveState();
       renderAccountDashboard();
-      showToast(`${incomplete.length} quests & je 3×8 Skill-Grid geladen!`);
+      showToast(`${incomplete.length} quests & je vernieuwde Skill-Grid geladen!`);
     } else {
       showToast('Bestand herkend, maar geen standaard WikiSync of backup formaat.');
     }
@@ -948,11 +995,9 @@ document.getElementById('btnExportBackup').onclick = () => {
   a.click();
 };
 
-// ==========================================
-// PET GALERIJ, 3x3 BINGO & LOGBOEK
-// ==========================================
 function renderPetGallery() {
   const grid = document.getElementById('petGalleryGrid');
+  document.getElementById('petCountOwned').textContent = STATE.ownedPets.length;
   grid.innerHTML = PET_CATALOG.map(p => {
     const owned = STATE.ownedPets.includes(p.id);
     return `
