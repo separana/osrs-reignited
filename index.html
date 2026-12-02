@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>OSRS Reignited – Comeback &amp; Roll Companion</title>
+  <meta name="theme-color" content="#090b10">
+  <link rel="manifest" href="manifest.json?v=1">
+  <link rel="icon" type="image/png" href="https://oldschool.runescape.wiki/images/Quest_point_cape_detail.png">
+  <link rel="apple-touch-icon" href="https://oldschool.runescape.wiki/images/Quest_point_cape_detail.png">
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+  <!-- OSRS COLLECTION LOG STYLE POPUP -->
+  <div id="clogBanner" class="clog-banner" style="display:none">
+    <div class="clog-head">Collection Log</div>
+    <div class="clog-body">
+      <span>Doel voltooid:</span>
+      <b id="clogTitle">Nieuwe mijlpaal!</b>
+    </div>
+  </div>
+
+  <!-- TOP HEADER -->
+  <header class="app-header">
+    <div class="wrap">
+      <div class="top-bar">
+        <div>
+          <div class="eyebrow">GIELINOR COMEBACK COMPANION</div>
+          <h1>OSRS Reignited</h1>
+        </div>
+        <div class="header-pills">
+          <div class="streak-pill" title="Voltooide doelen sinds je comeback">
+            <span>🔥</span>
+            <b id="streakCount">0</b>
+          </div>
+          <button id="btnQuickSync" class="sync-pill" title="Synchroniseer RSN Hiscores">
+            <span id="rsnDisplay">Koppel RSN</span> 🔄
+          </button>
+        </div>
+      </div>
+
+      <!-- MOBILE / PC SEGMENTED TOGGLE -->
+      <div class="mode-switch-wrap">
+        <div class="segmented-control" id="platformSwitch">
+          <button class="seg-btn active" data-platform="mobile">📱 Mobile Modus</button>
+          <button class="seg-btn" data-platform="pc">💻 PC / End-Game</button>
+        </div>
+        <div class="warmup-badge" id="warmupBadge" title="Stijgt automatisch elke 3 voltooide doelen">
+          Warm-up Lv. <b id="warmupLvl">1</b>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap main-content">
+    <!-- TAB 1: ROLL ARENA -->
+    <section id="tabRoll" class="tab-view active">
+      <!-- TIJD & CATEGORIE FILTERS -->
+      <div class="filter-group">
+        <div class="pill-row" id="timeFilterRow">
+          <button class="chip active" data-time="all">🕒 Alle tijden</button>
+          <button class="chip" data-time="short">⚡ 15–30 min</button>
+          <button class="chip" data-time="medium">⏳ 1–2 uur</button>
+          <button class="chip" data-time="long">🔥 Project</button>
+        </div>
+        <div class="pill-row" id="catFilterRow">
+          <button class="chip active" data-cat="all">🎲 Alles</button>
+          <button class="chip" data-cat="quest">🧭 Quests</button>
+          <button class="chip" data-cat="boss">⚔️ Bossing</button>
+          <button class="chip" data-cat="skill">🌿 Skilling</button>
+          <button class="chip" data-cat="clue">📜 Clues &amp; Log</button>
+        </div>
+      </div>
+
+      <!-- CENTRALE ROLL KAART -->
+      <article id="rollCard" class="roll-card cat-quest">
+        <div class="roll-meta-top">
+          <span class="meta-tag" id="cardCatBadge">🧭 Quest</span>
+          <span class="meta-tag" id="cardTimeBadge">⏳ 30–45 min</span>
+          <span class="meta-tag mobile-tag" id="cardPlatformBadge">📱 Mobile-proof</span>
+        </div>
+
+        <div class="roll-icon-stage" id="rollIconStage">
+          <img id="cardIcon" src="https://oldschool.runescape.wiki/images/Quest_point_icon.png" alt="OSRS Icon" onerror="this.style.display='none';document.getElementById('cardEmojiFallback').style.display='block'">
+          <div id="cardEmojiFallback" class="emoji-fallback" style="display:none">⚔️</div>
+        </div>
+
+        <h2 id="cardTitle" class="roll-title">Druk op Roll om te starten</h2>
+        <p id="cardDesc" class="roll-desc">Kies je beschikbare speeltijd en klik op de gouden knop voor een haalbaar doel op maat van jouw account.</p>
+
+        <!-- SNELLE SETUP CHECKLIST -->
+        <div id="setupBox" class="setup-box" style="display:none">
+          <div class="setup-title">🎒 Snelle Bank-Checklist &amp; Mobile Tip</div>
+          <div class="setup-grid">
+            <div><span>⚔️ Gear:</span> <b id="setupGear">—</b></div>
+            <div><span>📖 Spellbook:</span> <b id="setupSpell">—</b></div>
+            <div><span>🌀 Teleport:</span> <b id="setupTele">—</b></div>
+          </div>
+          <div class="mobile-tip-box" id="setupMobileTip"></div>
+        </div>
+
+        <div class="card-links" id="cardLinks" style="display:none">
+          <a id="wikiLinkBtn" href="https://oldschool.runescape.wiki/" target="_blank" rel="noopener" class="btn-glass btn-sm">📖 Open OSRS Wiki</a>
+          <button id="btn5MinSnack" class="btn-glass btn-sm">🧹 5-min Routine</button>
+        </div>
+      </article>
+
+      <!-- DUIM-ACTIEZONE -->
+      <div class="thumb-controls">
+        <button id="btnRoll" class="btn-gold btn-roll-main">🎲 ROLL NIEUW DOEL</button>
+        <div class="sub-actions">
+          <button id="btnComplete" class="btn-emerald" disabled>✅ Voltooid (+Streak)</button>
+          <button id="btnReroll" class="btn-glass" disabled>↻ Reroll (<span id="rerollLeft">3</span>)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ACCOUNT & LIVE HISCORES -->
+    <section id="tabAccount" class="tab-view" style="display:none">
+      <div class="panel-card">
+        <h3>🧙‍♂️ RuneScape Account Koppeling</h3>
+        <p class="muted">Vul je RSN in om je actuele skills, clues en boss KC op te halen en slimme suggesties te genereren.</p>
+        <div class="input-row">
+          <input id="inpRsn" type="text" placeholder="Jouw RSN (bv. Zezima)">
+          <button id="btnFetchHiscores" class="btn-gold">🔄 Sync Nu</button>
+        </div>
+        <div id="accountSummary" class="account-summary" style="display:none"></div>
+      </div>
+
+      <div class="panel-card" id="smartSuggestionsPanel" style="display:none">
+        <h3>✨ Persoonlijke Kansen (Uit jouw Hiscores)</h3>
+        <div id="smartSuggestionsList" class="suggestion-list"></div>
+      </div>
+
+      <div class="panel-card">
+        <h3>📥 RuneLite WikiSync / Eigen Doel Toevoegen</h3>
+        <p class="muted">Importeer een JSON-export van WikiSync / Collection Log of voeg zelf een doel toe aan je rol-pool.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+          <label class="btn-glass" style="cursor:pointer;flex:1;text-align:center">
+            📂 Importeer JSON
+            <input id="inpImportJson" type="file" accept=".json" style="display:none">
+          </label>
+          <button id="btnExportBackup" class="btn-glass" style="flex:1">💾 Exporteer Backup</button>
+        </div>
+
+        <div class="custom-goal-form">
+          <input id="custTitle" type="text" placeholder="Eigen doel (bv. 5x Zulrah op Mobile)">
+          <div class="row-2">
+            <select id="custCat">
+              <option value="quest">🧭 Quest</option>
+              <option value="boss">⚔️ Bossing</option>
+              <option value="skill">🌿 Skilling</option>
+              <option value="clue">📜 Clues &amp; Log</option>
+            </select>
+            <select id="custTime">
+              <option value="short">⚡ 15–30 min</option>
+              <option value="medium">⏳ 1–2 uur</option>
+              <option value="long">🔥 Project</option>
+            </select>
+          </div>
+          <label class="chk-line">
+            <input id="custMobileOk" type="checkbox" checked> Geschikt voor 📱 Mobile Modus
+          </label>
+          <button id="btnAddCustomGoal" class="btn-glass">+ Toevoegen aan Rol-pool</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LOGBOEK & 3x3 BINGO -->
+    <section id="tabLog" class="tab-view" style="display:none">
+      <div class="panel-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3 style="margin:0">🎯 3×3 Comeback Bingokaart</h3>
+          <button id="btnNewBingo" class="btn-glass btn-sm">🔄 Nieuwe kaart</button>
+        </div>
+        <p class="muted" style="margin-top:0">Tik een vakje aan zodra je het voltooid hebt. Elke volle rij geeft +3 bonuspunten!</p>
+        <div id="bingoGrid" class="bingo-grid"></div>
+      </div>
+
+      <div class="panel-card">
+        <h3>📜 Voltooide Doelen (<span id="completedTotal">0</span>)</h3>
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="tabRoll">
+      <span>🎲</span>
+      <small>Roll</small>
+    </button>
+    <button class="nav-btn" data-tab="tabAccount">
+      <span>📊</span>
+      <small>Account</small>
+    </button>
+    <button class="nav-btn" data-tab="tabLog">
+      <span>📜</span>
+      <small>Log &amp; Bingo</small>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+  <script src="script.js?v=1" defer></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js?v=1').then(r => r.update());
+    }
+  </script>
+</body>
+</html>
