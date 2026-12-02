@@ -1,0 +1,16 @@
+{
+  "name": "OSRS Reignited",
+  "short_name": "OSRS Reignited",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "icons": [
+    {
+      "src": "icon.jpg?v=2",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
