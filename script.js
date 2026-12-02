@@ -253,6 +253,17 @@ function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE));
 }
 
+// Verwijder eventuele lege "." quest-entry uit eerdere WikiSync-imports
+function cleanInvalidGoals() {
+  if (!Array.isArray(STATE.customGoals)) return;
+  const before = STATE.customGoals.length;
+  STATE.customGoals = STATE.customGoals.filter(g => {
+    const qPart = (g.title || '').replace(/^Quest Cape Herstel:\s*/i, '').trim();
+    return qPart.length > 1 && qPart !== '.';
+  });
+  if (STATE.customGoals.length !== before) saveState();
+}
+
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
@@ -433,7 +444,7 @@ document.querySelectorAll('#catFilterRow .chip').forEach(btn => {
 });
 
 // ==========================================
-// LIVE OSRS HISCORES KOPPELING (TempleOSRS + Fallback Proxies)
+// LIVE OSRS HISCORES KOPPELING (Wise Old Man + TempleOSRS + Proxies)
 // ==========================================
 async function fetchOsrsHiscores(rsnInput) {
   const rsn = (rsnInput || STATE.rsn || '').trim();
@@ -442,36 +453,62 @@ async function fetchOsrsHiscores(rsnInput) {
   STATE.rsn = rsn;
   saveState();
   updateTopUI();
-  showToast(`Hiscores ophalen voor ${rsn}...`);
+  showToast(`Stats ophalen voor ${rsn}...`);
 
   const skills = {};
 
-  // Poging 1: TempleOSRS Public API (ondersteunt direct CORS zonder proxy)
+  // Poging 1: Wise Old Man API (open CORS + triggert live OSRS Hiscores update)
   try {
-    const tRes = await fetch(`https://templeosrs.com/api/player_stats.php?player=${encodeURIComponent(rsn)}&bosses=1`);
-    if (tRes.ok) {
-      const tJson = await tRes.json();
-      const d = tJson?.data;
-      if (d && typeof d.Overall_level === 'number') {
-        SKILL_NAMES.forEach(name => {
-          const lvl = d[`${name}_level`];
-          const xp = d[name];
-          const rank = d[`${name}_rank`] || 0;
-          if (typeof lvl === 'number' && lvl > 0) {
-            skills[name] = { rank, level: lvl, xp: xp || 0 };
+    let wRes = await fetch(`https://api.wiseoldman.net/v2/players/${encodeURIComponent(rsn)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    if (!wRes.ok) {
+      wRes = await fetch(`https://api.wiseoldman.net/v2/players/${encodeURIComponent(rsn)}`);
+    }
+    if (wRes.ok) {
+      const wData = await wRes.json();
+      const sObj = wData?.latestSnapshot?.data?.skills;
+      if (sObj && sObj.overall) {
+        Object.entries(sObj).forEach(([key, val]) => {
+          const cap = key.charAt(0).toUpperCase() + key.slice(1);
+          const cleanName = cap === 'Runecrafting' ? 'Runecraft' : cap;
+          if (val && typeof val.level === 'number' && val.level > 0) {
+            skills[cleanName] = { rank: val.rank || 0, level: val.level, xp: val.experience || 0 };
           }
         });
       }
     }
   } catch (e) {}
 
-  // Poging 2: Officiële OSRS Hiscores via CORS-proxies als back-up
+  // Poging 2: TempleOSRS Public API
+  if (!skills.Overall) {
+    try {
+      const tRes = await fetch(`https://templeosrs.com/api/player_stats.php?player=${encodeURIComponent(rsn)}&bosses=1`);
+      if (tRes.ok) {
+        const tJson = await tRes.json();
+        const d = tJson?.data;
+        if (d && typeof d.Overall_level === 'number') {
+          SKILL_NAMES.forEach(name => {
+            const lvl = d[`${name}_level`];
+            const xp = d[name];
+            const rank = d[`${name}_rank`] || 0;
+            if (typeof lvl === 'number' && lvl > 0) {
+              skills[name] = { rank, level: lvl, xp: xp || 0 };
+            }
+          });
+        }
+      }
+    } catch (e) {}
+  }
+
+  // Poging 3: Officiële OSRS Hiscores via CORS-proxies
   if (!skills.Overall) {
     const targetUrl = `https://secure.runescape.com/m=hiscore_oldschool/index_lite.ws?player=${encodeURIComponent(rsn)}`;
     const proxies = [
+      `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
       `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
-      `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-      `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`
+      `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
     ];
 
     for (const p of proxies) {
@@ -495,7 +532,7 @@ async function fetchOsrsHiscores(rsnInput) {
 
   if (!skills.Overall) {
     renderAccountInfo();
-    return showToast('Kon Hiscores niet bereiken. Check je internet of open eerst templeosrs.com voor ' + rsn);
+    return showToast('Live API geblokkeerd. Tip: importeer je WikiSync JSON — daar staan je levels ook in!');
   }
 
   STATE.hiscores = {
@@ -504,7 +541,7 @@ async function fetchOsrsHiscores(rsnInput) {
   };
   saveState();
   renderAccountInfo();
-  showToast(`Hiscores bijgewerkt voor ${rsn}!`);
+  showToast(`Stats bijgewerkt voor ${rsn}!`);
 }
 
 function renderAccountInfo() {
@@ -534,9 +571,9 @@ function renderAccountInfo() {
       .join(' • ');
 
     summaryHtml += `
-      <div>👤 <b>${STATE.rsn}</b> • Total Level: <b>${totalLvl}</b> (${totalXp})</div>
+      <div>👤 <b>${STATE.rsn}</b> • Total Level: <b>${totalLvl}</b> ${totalXp ? `(${totalXp})` : ''}</div>
       <div class="muted" style="font-size:11px;line-height:1.5;margin-top:4px">${skillChips}</div>
-      <div class="muted" style="font-size:11px">Laatste sync: ${STATE.hiscores.updatedAt}</div>
+      <div class="muted" style="font-size:11px">Bron: ${STATE.hiscores.updatedAt}</div>
     `;
   } else if (STATE.rsn) {
     summaryHtml += `<div>👤 <b>${STATE.rsn}</b> • Nog geen live levels geladen</div>`;
@@ -598,7 +635,7 @@ function renderAccountInfo() {
     });
   }
 
-  importedQuests.slice(0, 5).forEach(q => {
+  importedQuests.slice(0, 6).forEach(q => {
     suggestions.push(q);
   });
 
@@ -672,6 +709,7 @@ document.getElementById('inpImportJson').onchange = async (e) => {
     const data = JSON.parse(rawText);
     if (Array.isArray(data.customGoals)) {
       STATE = { ...STATE, ...data };
+      cleanInvalidGoals();
       saveState();
       updateTopUI();
       renderAccountInfo();
@@ -679,8 +717,33 @@ document.getElementById('inpImportJson').onchange = async (e) => {
       renderHistory();
       showToast('OSRS Reignited backup hersteld!');
     } else if (data.quests && typeof data.quests === 'object') {
+      // Lees ook direct skill-levels uit WikiSync JSON als die aanwezig zijn
+      if (data.levels && typeof data.levels === 'object') {
+        const skills = {};
+        let total = 0;
+        Object.entries(data.levels).forEach(([k, lvl]) => {
+          const num = Number(lvl);
+          if (num > 0) {
+            skills[k] = { rank: 0, level: num, xp: 0 };
+            if (k !== 'Overall') total += num;
+          }
+        });
+        if (!skills.Overall && total > 0) {
+          skills.Overall = { rank: 0, level: total, xp: 0 };
+        }
+        if (skills.Overall) {
+          STATE.hiscores = {
+            updatedAt: 'WikiSync JSON (' + new Date().toLocaleDateString('nl-BE') + ')',
+            skills
+          };
+        }
+      }
+
       const incomplete = Object.entries(data.quests)
-        .filter(([, status]) => status !== 2 && status !== 'FINISHED');
+        .filter(([qName, status]) => {
+          const cleanName = (qName || '').trim();
+          return cleanName.length > 1 && cleanName !== '.' && status !== 2 && status !== 'FINISHED';
+        });
 
       let added = 0;
       incomplete.forEach(([qName], i) => {
@@ -706,7 +769,7 @@ document.getElementById('inpImportJson').onchange = async (e) => {
       });
       saveState();
       renderAccountInfo();
-      showToast(`${added} openstaande quests geïmporteerd uit WikiSync!`);
+      showToast(`${added} quests${STATE.hiscores ? ' & je skill-levels' : ''} geladen uit WikiSync!`);
     } else {
       showToast('Bestand herkend, maar geen standaard WikiSync of backup formaat.');
     }
@@ -790,6 +853,7 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
 });
 
 // Init
+cleanInvalidGoals();
 updateTopUI();
 if (STATE.currentGoal) renderActiveGoal();
 renderAccountInfo();
