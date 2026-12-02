@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>OSRS Reignited – Comeback &amp; Roll Companion</title>
-  <meta name="theme-color" content="#090b10">
-  <link rel="manifest" href="manifest.json?v=6">
-  <link rel="icon" type="image/jpeg" href="icon.jpg?v=6">
-  <link rel="apple-touch-icon" href="icon.jpg?v=6">
-  <link rel="stylesheet" href="style.css?v=6">
+  <meta name="theme-color" content="#07090e">
+  <link rel="manifest" href="manifest.json?v=7">
+  <link rel="icon" type="image/jpeg" href="icon.jpg?v=7">
+  <link rel="apple-touch-icon" href="icon.jpg?v=7">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
   <!-- OSRS COLLECTION LOG STYLE POPUP -->
@@ -25,7 +25,7 @@
     <div class="wrap">
       <div class="top-bar">
         <div>
-          <div class="eyebrow">GIELINOR COMEBACK COMPANION • <span id="appVer">v6</span></div>
+          <div class="eyebrow">GIELINOR COMEBACK COMPANION • <span id="appVer">v7</span></div>
           <h1>OSRS Reignited</h1>
         </div>
         <div class="header-pills">
@@ -59,7 +59,7 @@
     <section id="tabRoll" class="tab-view active">
       <!-- DAGELIJKSE QUICK-DAILIES BALK -->
       <div class="dailies-strip">
-        <span class="dailies-label">☀️ Dailies:</span>
+        <span class="dailies-label">☀️ Dailies</span>
         <button class="daily-pill" data-daily="birdhouse" id="dailyBirdhouse">🪺 Birdhouse</button>
         <button class="daily-pill" data-daily="farming" id="dailyFarming">🌱 Contract</button>
         <button class="daily-pill" data-daily="kingdom" id="dailyKingdom">👑 Kingdom/GE</button>
@@ -102,7 +102,7 @@
 
         <!-- SNELLE SETUP CHECKLIST & GEAR FLEX -->
         <div id="setupBox" class="setup-box" style="display:none">
-          <div class="setup-title">🎒 Snelle Bank-Checklist (Op maat van jouw gear)</div>
+          <div class="setup-title">🎒 Bank-Checklist (Op maat van jouw gear)</div>
           <div class="setup-grid">
             <div><span>⚔️ Gear:</span> <b id="setupGear">—</b></div>
             <div><span>📖 Spellbook:</span> <b id="setupSpell">—</b></div>
@@ -149,7 +149,7 @@
         <h3>⚔️ Mobile Slayer Task Keuzehulp</h3>
         <p class="muted" style="margin-top:0">Typ je huidige Slayer task voor direct Mobile-advies en boss-alternatieven.</p>
         <div class="input-row">
-          <input id="inpSlayerTask" type="text" placeholder="Bijv. Hellhounds, Kraken, Gargoyles, Greater Demons...">
+          <input id="inpSlayerTask" type="text" placeholder="Bijv. Hellhounds, Kraken, Gargoyles...">
           <button id="btnCheckSlayer" class="btn-glass">Check</button>
         </div>
         <div id="slayerAdviceBox" class="account-summary" style="display:none"></div>
@@ -160,38 +160,73 @@
          TAB 2: VISUEEL ACCOUNT & PROGRESSIE DASHBOARD
          ========================================== -->
     <section id="tabAccount" class="tab-view" style="display:none">
-      <!-- ACCOUNT SYNC & TOTAL PROGRESS -->
-      <div class="panel-card">
-        <h3>🧙‍♂️ Account &amp; Live Synchronisatie</h3>
-        <div class="input-row">
-          <input id="inpRsn" type="text" placeholder="Jouw RSN (bv. Separana)">
-          <button id="btnFetchHiscores" class="btn-gold">🔄 Sync Nu</button>
+      <!-- HERO ACCOUNT KAART MET SVG VOORTGANGSRINGEN -->
+      <div class="panel-card hero-account-card">
+        <div class="hero-top-row">
+          <div>
+            <div class="eyebrow">AVONTURIERSPROFIEL</div>
+            <h2 id="heroRsnTitle" class="hero-rsn">Jouw OSRS Account</h2>
+          </div>
+          <span id="baseLevelBadge" class="base-badge" style="display:none">Base —</span>
         </div>
 
-        <div id="visualProgressHeader" class="progress-overview" style="display:none">
-          <div class="prog-card">
-            <div class="prog-top">
-              <span>🏆 Total Level (Max Cape)</span>
+        <div class="input-row" style="margin-bottom:14px">
+          <input id="inpRsn" type="text" placeholder="Jouw RSN (bv. Separana)">
+          <button id="btnFetchHiscores" class="btn-gold">🔄 Sync</button>
+        </div>
+
+        <!-- CIRCULAIRE VOORTGANGSRINGEN -->
+        <div id="visualProgressHeader" class="rings-row" style="display:none">
+          <div class="ring-card">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 84 84" class="prog-ring">
+                <circle class="ring-bg" cx="42" cy="42" r="35"/>
+                <circle id="ringTotalCircle" class="ring-fg gold-ring" cx="42" cy="42" r="35" stroke-dasharray="220" stroke-dashoffset="220"/>
+              </svg>
+              <div class="ring-center">
+                <b id="ringTotalPct">0%</b>
+              </div>
+            </div>
+            <div class="ring-meta">
+              <span class="ring-title">🏆 Max Cape</span>
               <b id="progTotalText">0 / 2376</b>
+              <small id="maxedCountText" class="muted">0 / 24 skills op 99</small>
             </div>
-            <div class="prog-bar"><div id="progTotalFill" class="prog-fill gold-fill" style="width:0%"></div></div>
           </div>
-          <div class="prog-card">
-            <div class="prog-top">
-              <span>🧭 Quest Point Cape Status</span>
-              <b id="progQuestText">Onbekend</b>
+
+          <div class="ring-card">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 84 84" class="prog-ring">
+                <circle class="ring-bg" cx="42" cy="42" r="35"/>
+                <circle id="ringQuestCircle" class="ring-fg blue-ring" cx="42" cy="42" r="35" stroke-dasharray="220" stroke-dashoffset="220"/>
+              </svg>
+              <div class="ring-center">
+                <b id="ringQuestPct">0%</b>
+              </div>
             </div>
-            <div class="prog-bar"><div id="progQuestFill" class="prog-fill blue-fill" style="width:0%"></div></div>
+            <div class="ring-meta">
+              <span class="ring-title">🧭 Quest Cape</span>
+              <b id="progQuestText">Onbekend</b>
+              <small id="questSubText" class="muted">Importeer WikiSync</small>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- KLASSIEK OSRS 3x8 SKILL GRID -->
+      <!-- AUTHENTIEK OSRS 3x8 SKILL GRID -->
       <div class="panel-card" id="skillGridPanel" style="display:none">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <h3 style="margin:0">📊 OSRS Skill Overzicht</h3>
-          <span class="muted" style="font-size:11px">Tik op skill = rol doel</span>
+        <div class="skill-panel-head">
+          <div>
+            <h3 style="margin:0">📊 Skill Overzicht</h3>
+            <span class="muted" style="font-size:11px">Tik op een tegel om direct een sessie te rollen</span>
+          </div>
+          <div class="mini-filter-tabs" id="skillGridFilter">
+            <button class="mf-btn active" data-sfilter="all">Alles</button>
+            <button class="mf-btn" data-sfilter="train">&lt; 99</button>
+            <button class="mf-btn" data-sfilter="max">99s</button>
+          </div>
         </div>
+
         <div id="osrsSkillGrid" class="osrs-skill-grid"></div>
         <div id="nearestLevelUps" class="nearest-box"></div>
       </div>
@@ -199,7 +234,7 @@
       <!-- GEAR-FLEX & LOADOUT PROFIEL -->
       <div class="panel-card">
         <h3>🎒 Mijn Top-Gear &amp; POH Loadout</h3>
-        <p class="muted" style="margin-top:0">Vink aan wat je bezit; de Roll-kaart past gear- en boss-tips hier direct op aan.</p>
+        <p class="muted" style="margin-top:0">Vink aan wat je bezit; je bank-checklists passen zich automatisch aan.</p>
         <div class="gear-grid-toggles" id="gearToggles">
           <label class="gear-chip"><input type="checkbox" data-gear="tbow"> 🏹 Twisted Bow</label>
           <label class="gear-chip"><input type="checkbox" data-gear="shadow"> 🪄 Tumeken's Shadow</label>
@@ -213,7 +248,7 @@
       <!-- WIKISYNC JSON IMPORT & EIGEN DOEL -->
       <div class="panel-card">
         <h3>📥 RuneLite WikiSync JSON &amp; Eigen Doelen</h3>
-        <p class="muted" style="margin-top:0">Importeer je <code>wikisync.json</code> (laadt levels, openstaande quests én diaries) of voeg zelf een taak toe.</p>
+        <p class="muted" style="margin-top:0">Importeer je <code>wikisync.json</code> voor een actuele sync van je levels en openstaande quests.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
           <label class="btn-glass" style="cursor:pointer;flex:1;text-align:center">
             📂 Importeer JSON
@@ -259,9 +294,9 @@
       <div class="panel-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
           <h3 style="margin:0">🐾 Pet &amp; Drop Prikbord</h3>
-          <span class="muted" style="font-size:11px">Tik = bezit / jaag doel</span>
+          <span class="muted" style="font-size:11px"><b id="petCountOwned">0</b> / 9 behaald</span>
         </div>
-        <p class="muted" style="margin-top:0">Tik op een pet om hem als behaald (👑) te markeren of druk op <b>Jaag</b> om direct een sessie te starten.</p>
+        <p class="muted" style="margin-top:0">Tik op een pet om hem als behaald (👑) te markeren of druk op <b>Jaag</b> om direct te starten.</p>
         <div id="petGalleryGrid" class="pet-grid"></div>
       </div>
 
@@ -299,7 +334,7 @@
   </nav>
 
   <div id="toast" class="toast"></div>
-  <script src="script.js?v=6" defer></script>
+  <script src="script.js?v=7" defer></script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
